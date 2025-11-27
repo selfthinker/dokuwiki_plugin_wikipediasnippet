@@ -6,21 +6,20 @@
  * @author  Anika Henke <anika@selfthinker.org>
  */
 
-if (!defined('DOKU_INC')) die();
-if (!defined('DOKU_PLUGIN')) define('DOKU_PLUGIN',DOKU_INC.'lib/plugins/');
-require_once(DOKU_PLUGIN.'syntax.php');
+use dokuwiki\Extension\SyntaxPlugin;
+use dokuwiki\HTTP\DokuHTTPClient;
 
-class syntax_plugin_wikipediasnippet extends DokuWiki_Syntax_Plugin {
+class syntax_plugin_wikipediasnippet extends SyntaxPlugin {
 
-    function getType() { return 'substition'; }
-    function getPType() { return 'block'; }
-    function getSort() { return 192; }
+    final public function getType() { return 'substition'; }
+    final public function getPType() { return 'block'; }
+    final public function getSort() { return 192; }
 
-    function connectTo($mode) {
+    final public function connectTo($mode) {
         $this->Lexer->addSpecialPattern('{{wp(?:\:[a-z-]+)?>[^}]+}}',$mode,'plugin_wikipediasnippet');
     }
 
-    function handle($match, $state, $pos, Doku_Handler $handler) {
+    final public function handle($match, $state, $pos, Doku_Handler $handler) {
         $data = substr($match, 2, -2);
         list($command, $article) = explode('>', $data);
 
@@ -44,13 +43,13 @@ class syntax_plugin_wikipediasnippet extends DokuWiki_Syntax_Plugin {
         return trim($lang).'::'.trim($article);
     }
 
-    function render($mode, Doku_Renderer $renderer, $data) {
+    final public function render($mode, Doku_Renderer $renderer, $data) {
         if($mode == 'xhtml') {
             if ($data) {
                 list($lang, $article) = explode('::', $data);
                 $wpUrl = 'http://'.$lang.'.wikipedia.org/';
 
-                $wpContent = $this->_getWPcontent($article, $lang, $wpUrl);
+                $wpContent = $this->getWPcontent($article, $lang, $wpUrl);
                 if ($wpContent) {
                     $renderer->doc .= $wpContent;
                 } else {
@@ -66,7 +65,7 @@ class syntax_plugin_wikipediasnippet extends DokuWiki_Syntax_Plugin {
      * Get the content of the article from Wikipedia, create a useful snippet
      *   and create its container
      */
-    function _getWPcontent($article, $articleLang, $wpUrl) {
+    private function getWPcontent($article, $articleLang, $wpUrl) {
         // config options
         $snippetLength = ($this->getConf('snippetLength')) ? '&exsentences='.$this->getConf('snippetLength') : '&exintro=';
         $useHtml = ($this->getConf('useHtml')) ? '' : '&explaintext=';
@@ -117,7 +116,7 @@ class syntax_plugin_wikipediasnippet extends DokuWiki_Syntax_Plugin {
         }
 
         $articleLink = $wpUrl.'wiki/'.rawurlencode($article);
-        $langParams = $this->_getLangParams($articleLang);
+        $langParams = $this->getLangParams($articleLang);
 
         // display snippet and container
         $wpContent  = '<dl class="wpsnip">'.NL;
@@ -125,7 +124,7 @@ class syntax_plugin_wikipediasnippet extends DokuWiki_Syntax_Plugin {
         $wpContent .= '    <em>'.sprintf($this->getLang('from'), $wpUrl).'<span>: </span></em>';
         $wpContent .=      '<cite><strong><a href="'.$articleLink.'" class="interwiki iw_wp">'.$title.'</a></strong></cite> ';
         $wpContent .= '  </dt>'.NL;
-        $wpContent .= '  <dd><blockquote '.$langParams.'>'.$text.NL.'</blockquote>'.$this->_getWPlicense($wpUrl).'</dd>'.NL;
+        $wpContent .= '  <dd><blockquote '.$langParams.'>'.$text.NL.'</blockquote>'.$this->getWPlicense($wpUrl).'</dd>'.NL;
         $wpContent .= '</dl>'.NL;
 
         return $wpContent;
@@ -134,7 +133,7 @@ class syntax_plugin_wikipediasnippet extends DokuWiki_Syntax_Plugin {
     /**
      * Get license under which the content is distributed
      */
-    function _getWPlicense($wpUrl) {
+    private function getWPlicense($wpUrl) {
         $url = $wpUrl.'w/api.php?action=query&meta=siteinfo&siprop=rightsinfo&format=xml';
 
         // fetch license data from Wikipedia
@@ -154,7 +153,7 @@ class syntax_plugin_wikipediasnippet extends DokuWiki_Syntax_Plugin {
     /**
      * Get lang and dir parameters to add if different from global lang and dir
      */
-    function _getLangParams($articleLang) {
+    private function getLangParams($articleLang) {
         global $conf;
         global $lang;
 
